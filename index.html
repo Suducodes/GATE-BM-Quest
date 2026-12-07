@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GATE BM Quest</title>
+<meta name="description" content="An interactive, original study atlas for GATE 2027 Biomedical Engineering: every syllabus section, live figures, GATE-style MCQ/MSQ/NAT practice with verified answers, spaced review and a full mock test.">
+<meta name="theme-color" content="#f1ede4">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%237b2417'/><path d='M3 18h7l2-6 3 12 3-16 2 10h9' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="mast">
+  <div class="in">
+    <a class="brand" href="#/"><span class="sym">BM</span><span class="nm">GATE BM <i>Quest</i></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" data-r="home">Atlas</a>
+      <a href="#/review" data-r="review">Review<span class="cnt" id="navDue"></span></a>
+      <a href="#/mock" data-r="mock">Mock test</a>
+      <a href="#/progress" data-r="progress">Progress</a>
+    </nav>
+    <span class="sp"></span>
+    <div class="mstat">
+      <div title="Questions whose review date has come"><b id="mDue">0</b>due</div>
+      <div title="Days in a row with at least one answer or frame"><b id="mStreak">0</b>day streak</div>
+      <div class="rk"><b id="mRank">Reader</b>rank</div>
+    </div>
+  </div>
+</header>
+
+<main id="app" aria-live="polite"></main>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <button class="x" id="drawerX" aria-label="Close">×</button>
+  <div id="drawerBody"></div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div id="calc" hidden></div>
+
+<noscript><p style="padding:40px;font-family:Georgia,serif">GATE BM Quest needs JavaScript for its figures and practice questions.</p></noscript>
+<script src="js/data.js"></script>
+<script src="js/viz-core.js"></script>
+<script src="js/viz-a.js"></script>
+<script src="js/viz-b.js"></script>
+<script src="js/viz-inamp.js"></script>
+<script src="js/atlas.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
