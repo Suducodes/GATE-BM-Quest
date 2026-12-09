@@ -22,6 +22,7 @@
   const fe = s => fx(esc(s));
   const fmt = V.fmt;
   const secLabel = n => n === 0 ? "GA" : "§" + n;
+  const RT = window.ROUTE;
   const pct = x => Math.round(x * 100) + "%";
   const localDay = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   function shuffle(a, r = Math.random) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -160,10 +161,60 @@
       return `<li class="${c}"><span class="dot"></span><span><a href="#/p/${pid}">${secLabel(p.sec)} · ${esc(p.title)} →</a></span><span class="tag">${lab}</span></li>`; }).join("")}</ul>`;
   }
 
-  /* ================= HOME: the atlas ================= */
+  /* ================= HOME: the ascent (one trail, GA → §10 → mock) ================= */
+  function missionCard(i) {
+    const R = RT.status(S), st = RT.STOPS[i], s = R.ST[i], cur = i === R.cur;
+    const stat = s.done ? ["Cleared", "var(--ok)"] : cur ? ["You are here", "#9c2a1f"] : s.touched ? ["In progress", "var(--warn)"] : ["Ahead on the trail", "var(--ink3)"];
+    const where = st.kind === "exam" ? "The summit" : (st.kind === "cp" ? `Camp ${st.sec}` : `Mission ${RT.pad(st.mno)} of ${RT.MISSIONS}`) + ` · ${secLabel(st.sec)} ${esc(RT.SHORT[st.sec])}`;
+    let b = `<div class="eyebrow">${where}</div><h3>${esc(st.kind === "cp" ? "Section test" : st.title)}</h3><p class="where serif"><i>${esc(st.sub || "")}</i></p>
+      <div class="mc-stat"><i style="background:${stat[1]}"></i>${stat[0]}</div>`;
+    if (i > R.cur && !s.done) b += `<p class="mc-note">This is ahead of where you are on the trail. It is open: jump ahead whenever you like. The trail only recommends an order.</p>`;
+    if (st.kind === "m") {
+      const qs = byPlate[st.id] || [], c = t => qs.filter(q => q.type === t).length, nf = st.p.frames.length;
+      b += `<ol class="mc-frames">${st.p.frames.map((f, k) => `<li class="${s.seen.includes(k) ? "seen" : ""}"><a href="#/p/${st.id}/${k}">${esc(f.t)}</a><span>${s.seen.includes(k) ? "✓" : ""}</span></li>`).join("")}
+        <li class="${s.nq && s.ok / s.nq >= .8 ? "seen" : ""}"><a href="#/p/${st.id}/${nf}">Practice: ${qs.length} questions (${c("MCQ")} MCQ · ${c("MSQ")} MSQ · ${c("NAT")} NAT)</a><span>${s.ok}/${s.nq}</span></li></ol>
+        <p class="mc-note">Cleared when every frame is read and ${Math.ceil(.8 * qs.length)} of the ${qs.length} practice questions are right.</p>`;
+    } else if (st.kind === "ga") b += `<p class="mc-note">${s.nq} original GATE-style items: verbal, quantitative, analytical and spatial reasoning. Cleared at ${Math.ceil(.8 * s.nq)} right (${s.ok} so far). GA is 15 of the 100 marks.</p>`;
+    else if (st.kind === "cp") b += `<p class="mc-note">10 questions under exam rules: no hints, negative marking. Score 50% to make camp. ${s.best != null ? `Best so far: <b>${s.best}%</b>.` : ""}</p>`;
+    else b += `<p class="mc-note">The whole paper under real conditions: 65 questions, 3 hours, negative marking, the question palette and the on-screen calculator.${s.n ? ` Mocks taken: <b>${s.n}</b>.` : ""}</p>`;
+    b += `<div class="row-btns"><a class="btn primary" href="${RT.href(st, s)}">${s.done ? "Revisit" : s.touched ? "Continue" : "Start"} →</a>${st.kind !== "exam" ? `<a class="btn" href="#/s/${st.sec}">${secLabel(st.sec)} overview</a>` : ""}</div>`;
+    openDrawer(b);
+  }
+  function ascent() {
+    const R = RT.status(S), cs = RT.STOPS[R.cur], go = RT.href(cs, R.ST[R.cur]);
+    const nDone = k => RT.STOPS.filter((x, i) => k.includes(x.kind) && R.ST[i].done).length;
+    const L = (svg, t) => `<span><svg width="22" height="16" viewBox="0 0 22 16">${svg}</svg>${t}</span>`;
+    app.innerHTML = `<div class="ascent">
+      <section class="as-top wrap">
+        <div><div class="eyebrow">Survey sheet · GATE 2027 Biomedical Engineering · the official IIT Madras syllabus</div>
+          <h1 class="serif">The <i>ascent</i></h1>
+          <p class="lede serif">One marked trail from the foothills of General Aptitude to the summit: the full mock. Each section is a region, each topic a mission, and each region ends at a camp, its section test. Walk it stop by stop; every stop stays open if you want to range ahead.</p></div>
+        <div class="as-pos"><div class="eyebrow">Your position</div>
+          <div class="as-elev"><b>${Math.round(R.elev)}</b><span>of the paper's 100 marks<br>climbed so far</span></div>
+          <div class="as-nums"><div><b>${nDone(["m", "ga"])}</b>/${RT.MISSIONS} missions</div><div><b>${nDone(["cp"])}</b>/11 camps</div><div><b>${R.cleared}</b>/${RT.STOPS.length} stops</div></div>
+          <div class="eyebrow" style="margin-top:16px">Next on the trail</div><div class="as-next serif">${esc(RT.stopName(cs))}</div>
+          <div class="row-btns"><a class="btn primary" href="${go}">Continue →</a><button class="btn" id="asSeek">Show me on the map</button></div></div>
+      </section>
+      <div class="as-legend wrap">
+        ${L(`<circle cx="11" cy="8" r="5" fill="#2b2620"/>`, "mission cleared")}${L(`<circle cx="11" cy="8" r="5" fill="#efe7d6" stroke="#2b2620" stroke-width="1.5"/><path d="M11 3A5 5 0 0 1 11 13Z" fill="#2b2620"/>`, "started")}
+        ${L(`<circle cx="11" cy="8" r="5" fill="#efe7d6" stroke="#2b2620" stroke-width="1.5"/>`, "ahead")}${L(`<path d="M11 2L18 14L4 14Z" fill="#efe7d6" stroke="#2b2620" stroke-width="1.5"/>`, "camp: section test")}
+        ${L(`<line x1="1" y1="8" x2="21" y2="8" stroke="#9c2a1f" stroke-width="2.6"/>`, "walked")}${L(`<line x1="1" y1="8" x2="21" y2="8" stroke="#9c2a1f" stroke-width="1.8" stroke-dasharray="5 4" opacity=".7"/>`, "trail ahead")}
+        ${L(`<path d="M1 12Q11 1 21 12" fill="none" stroke="#8a643a" stroke-width="1"/>`, "contours: the ground rises toward the summit")}</div>
+      <div class="wrap"><div class="as-sheet" id="asSheet"></div>
+        <p class="as-note">Elevation is the share of the 100-mark paper the trail has covered: GA 15, Engineering Mathematics 13, and the 72 core marks spread over §2–§10 (about 8 each; GATE does not fix a per-section split). The terrain is drawn for this sheet, not a real place.</p>
+        ${foot()}</div>
+      <div class="as-bar"><div class="in"><div class="as-pf" id="asPf"></div>
+        <div class="as-bn"><span class="eyebrow">Next</span><span class="serif nm">${esc(RT.stopName(cs))}</span><a class="btn primary" href="${go}">Continue →</a></div></div></div>
+    </div>`;
+    const sh = RT.sheet($("#asSheet"), R, missionCard);
+    RT.profile($("#asPf"), R, missionCard);
+    $("#asSeek").addEventListener("click", () => sh.focusCur());
+  }
+
+  /* ================= THE ATLAS (body + bench) ================= */
   function ring(m, due, r = 8) { const C = 2 * Math.PI * r; return `<svg width="${2 * r + 6}" height="${2 * r + 6}" viewBox="0 0 ${2 * r + 6} ${2 * r + 6}" class="mring"><circle cx="${r + 3}" cy="${r + 3}" r="${r}" class="kr-bg"/><circle cx="${r + 3}" cy="${r + 3}" r="${r}" class="kr-fg${due ? " due" : ""}" stroke-dasharray="${(m * C).toFixed(1)} ${C.toFixed(1)}"/></svg>`; }
   let threadRaf = 0;
-  function home() {
+  function atlasHome() {
     const st = D.stats;
     app.innerHTML = `<div class="wrap">
       <section class="plate-head">
@@ -277,7 +328,7 @@
     if (sub === "boss") return boss(n);
     const ps = platesOf(n), qs = bySec[n] || [], a = secAcc(n), best = S.boss[n];
     app.innerHTML = `<div class="pwrap">
-      <div class="phead"><div class="pmeta"><a class="crumb0" href="#/">Atlas</a><span class="sec">${secLabel(n)}</span></div>
+      <div class="phead"><div class="pmeta"><a class="crumb0" href="#/">The ascent</a><span class="sec">${secLabel(n)}</span></div>
         <h1 class="serif">${esc(SEC[n].title)}</h1><p class="sub serif">${esc(SEC[n].sub)}</p>
         <div class="secstats"><div><b>${qs.length}</b>questions</div><div><b>${ps.length || "—"}</b>plates</div><div><b>${pct(secM(n))}</b>mastered</div>
           <div><b>${a.n ? pct(a.acc) : "—"}</b>first-try accuracy${a.n ? ` (${a.n})` : ""}</div></div></div>
@@ -307,9 +358,9 @@
     const sameplate = curPlate === pid && $("#stage");
     curPlate = pid;
     if (!sameplate) {
-      const th = A.THREAD.findIndex(t => t[3] === pid);
+      const th = A.THREAD.findIndex(t => t[3] === pid), ms = RT.stopOfPlate(pid);
       app.innerHTML = `<div class="pwrap">
-        <div class="phead"><div class="pmeta"><a class="crumb0" href="#/s/${p.sec}">${secLabel(p.sec)} · ${esc(SEC[p.sec].title)}</a><span class="sec">PLATE ${p.id.toUpperCase()}</span>${th >= 0 ? `<span class="thr">THREAD I · STATION ${th + 1}</span>` : ""}</div>
+        <div class="phead"><div class="pmeta"><a class="crumb0" href="#/s/${p.sec}">${secLabel(p.sec)} · ${esc(SEC[p.sec].title)}</a><span class="sec">PLATE ${p.id.toUpperCase()}</span>${ms ? `<a class="msn" href="#/">MISSION ${RT.pad(ms.mno)} / ${RT.MISSIONS}</a>` : ""}${th >= 0 ? `<span class="thr">THREAD I · STATION ${th + 1}</span>` : ""}</div>
           <h1 class="serif">${esc(p.title)}</h1><p class="sub serif">${esc(p.sub)}</p>
           <div class="legend"><span class="l-sig">wanted signal</span><span class="l-cm">rejected / reference</span><span class="l-ctl">what you set</span></div></div>
         <nav class="rail" id="rail" style="grid-template-columns:repeat(${nF + 2},1fr)">${p.frames.map((f, i) => `<a href="#/p/${pid}/${i}" data-i="${i}"><span class="n">${String(i + 1).padStart(2, "0")}</span><span class="t">${esc(f.t)}</span></a>`).join("")}
@@ -350,15 +401,15 @@
             <div class="cell-h" style="margin-top:16px">Traps GATE sets</div><ol class="traps">${sh.traps.map(t => `<li>${fe(t)}</li>`).join("")}</ol></div></div>
         ${sh.links.length ? `<div class="conn" style="grid-template-columns:repeat(${sh.links.length},1fr)">${sh.links.map(([s, t]) => `<div><span class="sec">${esc(s)}</span> ${fe(t)}</div>`).join("")}</div>` : ""}
         <div class="sheet-src">${esc(p.src)}</div></div>
-        <div class="noprint sheetact"><button class="btn" onclick="print()">Print this plate</button><a class="btn" href="#/s/${p.sec}">Back to ${secLabel(p.sec)}</a><a class="btn" href="#/">Back to the atlas</a></div></div>`;
+        <div class="noprint sheetact"><button class="btn" onclick="print()">Print this plate</button><a class="btn" href="#/s/${p.sec}">Back to ${secLabel(p.sec)}</a><a class="btn" href="#/">Back to the trail</a></div></div>`;
       (S.fr[pid] = S.fr[pid] || []); if (!S.fr[pid].includes(k)) { S.fr[pid].push(k); save(); }
     }
     paintRail(pid, k);
     const prev = $("#prev"), next = $("#next");
     prev.href = k > 0 ? `#/p/${pid}/${k - 1}` : `#/s/${p.sec}`; prev.textContent = k > 0 ? "← Previous" : "← " + secLabel(p.sec);
-    const nxt = nextPlate(pid);
-    next.href = k < nF + 1 ? `#/p/${pid}/${k + 1}` : nxt ? `#/p/${nxt}` : `#/s/${p.sec}`;
-    next.textContent = k < nF + 1 ? "Next →" : nxt ? `Next plate: ${nxt} →` : "Section →";
+    const ms = RT.stopOfPlate(pid), nst = ms ? RT.STOPS[ms.i + 1] : null;
+    next.href = k < nF + 1 ? `#/p/${pid}/${k + 1}` : nst ? RT.href(nst, RT.status(S).ST[nst.i]) : `#/s/${p.sec}`;
+    next.textContent = k < nF + 1 ? "Next →" : nst ? `Trail continues: ${nst.kind === "cp" ? "camp " + nst.sec + ", section test" : "mission " + RT.pad(nst.mno)} →` : "Section →";
     if (sameplate) { const r = $("#rail"); if (r.getBoundingClientRect().top < 0) scrollTo({ top: r.offsetTop - 10, behavior: "smooth" }); }
   }
   function nextPlate(pid) { const i = D.plates.findIndex(p => p.id === pid); return D.plates[i + 1] ? D.plates[i + 1].id : null; }
@@ -419,10 +470,11 @@
         v.textContent = ok === null ? "not answered · 0" : ok ? `correct · +${q.marks}` : `incorrect · ${fmt(marksFor(q, ok), 2)}`;
         card.querySelector(".qtag").appendChild(v); reveal(card, q, ans instanceof Set ? ans : null); });
       const p = Math.max(0, Math.round(got / max * 100)); S.boss[n] = Math.max(S.boss[n] || 0, p); save();
+      const cpS = RT.STOPS.find(x => x.kind === "cp" && x.sec === n), aft = cpS && RT.STOPS[cpS.i + 1];
       $("#submit").disabled = true;
       $("#result").innerHTML = `<div class="resultcard"><div class="eyebrow">Result</div><div class="big serif">${fmt(got, 2)} / ${max} marks</div>
         <p>${right} right · ${wrong} wrong · ${qs.length - right - wrong} unanswered. Every answered question is now in your review schedule.</p>
-        <div class="row-btns"><button class="btn primary" id="again">New test</button><a class="btn" href="#/s/${n}">Back to ${secLabel(n)}</a><a class="btn" href="#/review">Review</a></div></div>`;
+        <div class="row-btns">${p >= 50 && aft ? `<a class="btn primary" href="${RT.href(aft, RT.status(S).ST[aft.i])}">Camp made · trail continues →</a>` : ""}<button class="btn${p >= 50 ? "" : " primary"}" id="again">New test</button><a class="btn" href="#/s/${n}">Back to ${secLabel(n)}</a><a class="btn" href="#/review">Review</a></div></div>`;
       $("#result").scrollIntoView({ behavior: "smooth", block: "center" });
       $("#again").addEventListener("click", () => { boss(n); scrollTo(0, 0); });
     });
@@ -439,7 +491,7 @@
       ${batch.length ? `<div class="score" id="score"></div><div class="qgrid" id="qs">${batch.map((q, i) => qcard(q, i + 1, { showSec: true })).join("")}</div>
         <div class="examfoot"><span>${due.length} due in total${due.length > 10 ? " · showing the oldest 10" : ""}</span><a class="btn" href="#/review" id="more">Load the next batch</a></div>`
         : `<div class="emptybox"><div class="serif big">Nothing is due.</div><p>${S.q && Object.keys(S.q).length ? `Next review: <b>${upcoming.length ? new Date(qr(upcoming[0].id).d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</b>. Answer more questions on any plate to grow the schedule.` : "Answer questions on any plate and they will start coming back here on a schedule."}</p>
-          <div class="row-btns"><a class="btn primary" href="#/">Open the atlas</a><a class="btn" href="#/mock">Take a mock</a></div></div>`}
+          <div class="row-btns"><a class="btn primary" href="#/">Back to the trail</a><a class="btn" href="#/mock">Take a mock</a></div></div>`}
       ${weak.length ? `<div class="eyebrow" style="margin:34px 0 8px">Weak spots: plates under 75 % first-try accuracy</div>${plateList(weak.map(w => w.p.id))}` : ""}
       </div>`;
     if (batch.length) { wirePractice($("#qs"), batch, scoreTracker(batch)); $("#more").addEventListener("click", e => { e.preventDefault(); review(); scrollTo(0, 0); }); }
@@ -626,7 +678,7 @@
     $("#rst").addEventListener("click", () => { if (confirm("Delete all progress, review schedules and mock history in this browser? This cannot be undone.")) { S = blank(); save(); progress(); } });
   }
 
-  function notFound() { app.innerHTML = `<div class="pwrap"><div class="emptybox"><div class="serif big">Not found.</div><p><a href="#/">Back to the atlas</a></p></div></div>`; }
+  function notFound() { app.innerHTML = `<div class="pwrap"><div class="emptybox"><div class="serif big">Not found.</div><p><a href="#/">Back to the trail</a></p></div></div>`; }
 
   /* ---------------- router ---------------- */
   let lastRoute = "";
@@ -637,9 +689,9 @@
     if (!samePlate) { curPlate = null; window.scrollTo(0, 0); }
     lastRoute = key;
     $$(".nav a").forEach(a => a.classList.toggle("on", a.dataset.r === (h[0] || "home")));
-    if (!h[0]) home(); else if (h[0] === "s") section(+h[1], h[2]); else if (h[0] === "p") plate(h[1], h[2]);
+    if (!h[0]) ascent(); else if (h[0] === "atlas") atlasHome(); else if (h[0] === "s") section(+h[1], h[2]); else if (h[0] === "p") plate(h[1], h[2]);
     else if (h[0] === "review") review(); else if (h[0] === "mock") mock(); else if (h[0] === "progress") progress(); else notFound();
-    const t = h[0] === "p" && PL[h[1]] ? PL[h[1]].title : h[0] === "s" && SEC[h[1]] ? SEC[h[1]].title : { review: "Review", mock: "Mock test", progress: "Progress" }[h[0]];
+    const t = h[0] === "p" && PL[h[1]] ? PL[h[1]].title : h[0] === "s" && SEC[h[1]] ? SEC[h[1]].title : { review: "Review", mock: "Mock test", progress: "Progress", atlas: "Atlas" }[h[0]];
     document.title = (t ? t + " · " : "") + "GATE BM Quest";
   }
   addEventListener("hashchange", route);

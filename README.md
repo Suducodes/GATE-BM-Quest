@@ -20,6 +20,15 @@ All questions are written for this site. None is copied from a past GATE paper.
 
 ## How it works
 
+- **The ascent (home).** The whole syllabus is one marked trail on a relief-shaded survey sheet. It runs from General Aptitude through §1 to §10 and up to the summit, the full mock: 55 stops in all, 43 missions and 11 camps (section tests).
+  - **Clearing a stop:**
+    - a mission clears when every frame is read and 80% of its practice set is right;
+    - a camp clears at 50% on the section test.
+  - **Navigating:**
+    - **Continue** always takes you to the next uncleared stop;
+    - a stage-profile strip along the bottom shows how far you've climbed, in marks of the 100-mark paper covered;
+    - every stop stays open, so you can jump ahead.
+- **Atlas.** The body-and-bench map of every topic, for browsing by where a topic lives.
 - **Predict first.** A frame's figure stays locked until you commit to a prediction.
 - **Practice.** MCQ, MSQ and NAT questions follow GATE rules. NAT answers are accepted within a stated range. A hint unlocks after a wrong try. A worked solution appears once you answer.
 - **Section test.** 10 questions per section, under exam marking.
@@ -42,7 +51,8 @@ js/viz-core.js        figure framework (controls, readouts, charts, render loop)
 js/viz-a.js           maths / circuits / signals / electronics / measurement figures
 js/viz-b.js           physiology / bio-instrumentation / imaging / biomechanics / biomaterials figures
 js/viz-inamp.js       instrumentation-amplifier figures
-js/atlas.js           home-page body atlas and bench map
+js/route.js           the ascent: route model, clear rules, survey sheet, stage profile
+js/atlas.js           body atlas and bench map (#/atlas)
 js/app.js             router, practice engine, review, mock, progress
 tools/qlib.py         authoring helpers (MCQ/MSQ/NAT with calc + tolerance)
 tools/content/*.py    the content, one file per section
