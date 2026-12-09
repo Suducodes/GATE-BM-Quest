@@ -200,15 +200,45 @@
         ${L(`<circle cx="11" cy="8" r="5" fill="#efe7d6" stroke="#2b2620" stroke-width="1.5"/>`, "ahead")}${L(`<path d="M11 2L18 14L4 14Z" fill="#efe7d6" stroke="#2b2620" stroke-width="1.5"/>`, "camp: section test")}
         ${L(`<line x1="1" y1="8" x2="21" y2="8" stroke="#9c2a1f" stroke-width="2.6"/>`, "walked")}${L(`<line x1="1" y1="8" x2="21" y2="8" stroke="#9c2a1f" stroke-width="1.8" stroke-dasharray="5 4" opacity=".7"/>`, "trail ahead")}
         ${L(`<path d="M1 12Q11 1 21 12" fill="none" stroke="#8a643a" stroke-width="1"/>`, "contours: the ground rises toward the summit")}</div>
-      <div class="wrap"><div class="as-sheet" id="asSheet"></div>
+      <div class="wrap"><div class="as-views" role="tablist" aria-label="Map view">
+          <button class="as-vbtn" data-v="relief" role="tab">Relief model <em>3D</em></button><button class="as-vbtn" data-v="sheet" role="tab">Survey sheet <em>2D</em></button>
+          <span class="as-vhint" id="asHint"></span></div>
+        <div class="as-relief" id="asRelief" hidden><div class="as-rctl"><button class="btn" id="asWhole">Whole map</button><button class="btn" id="asHere">Where I am</button></div></div>
+        <div class="as-sheet" id="asSheet"></div>
         <p class="as-note">Elevation is the share of the 100-mark paper the trail has covered: GA 15, Engineering Mathematics 13, and the 72 core marks spread over §2–§10 (about 8 each; GATE does not fix a per-section split). The terrain is drawn for this sheet, not a real place.</p>
         ${foot()}</div>
       <div class="as-bar"><div class="in"><div class="as-pf" id="asPf"></div>
         <div class="as-bn"><span class="eyebrow">Next</span><span class="serif nm">${esc(RT.stopName(cs))}</span><a class="btn primary" href="${go}">Continue →</a></div></div></div>
     </div>`;
-    const sh = RT.sheet($("#asSheet"), R, missionCard);
+    let sh = null, rel = null;
+    const can3d = !!window.PANORAMA && (() => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch (e) { return false; } })();
+    const narrow = matchMedia("(max-width: 719px)").matches;
+    let view = localStorage.getItem("gbq-view") || (can3d && !narrow ? "relief" : "sheet");
+    if (!can3d) view = "sheet";
+    function show(v) {
+      view = v; localStorage.setItem("gbq-view", v);
+      $$(".as-vbtn").forEach(b => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-selected", b.dataset.v === v); });
+      $("#asRelief").hidden = v !== "relief"; $("#asSheet").hidden = v !== "sheet";
+      $("#asHint").textContent = v === "relief" ? (matchMedia("(pointer: coarse)").matches ? "Drag to turn · pinch to zoom · tap a marker to open it" : "Drag to turn · right-drag to pan · wheel to zoom · click a marker to open it") : "Scroll the sheet · use ← / → to walk the stops";
+      if (v === "sheet" && !sh) sh = RT.sheet($("#asSheet"), R, missionCard);
+      if (v === "relief" && !rel) {
+        $("#asRelief").classList.add("loading");
+        setTimeout(() => {   // let the page paint before the relief is raised
+          try { rel = PANORAMA.mount($("#asRelief"), R, { onPick: missionCard, res: innerWidth < 900 ? 380 : 520 }); } catch (e) { console.warn("relief", e); rel = null; }
+          $("#asRelief").classList.remove("loading");
+          if (!rel) { $(".as-vbtn[data-v=relief]").disabled = true; show("sheet"); return; }
+          $("#asWhole").onclick = () => rel.overview(); $("#asHere").onclick = () => rel.focus();
+        }, 30);
+      }
+    }
+    $$(".as-vbtn").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
+    if (!can3d) $(".as-vbtn[data-v=relief]").disabled = true;
+    show(view);
     RT.profile($("#asPf"), R, missionCard);
-    $("#asSeek").addEventListener("click", () => sh.focusCur());
+    $("#asSeek").addEventListener("click", () => {
+      if (view === "relief" && rel) { $("#asRelief").scrollIntoView({ behavior: "smooth", block: "center" }); rel.focus(); }
+      else { if (!sh) show("sheet"); sh.focusCur(); }
+    });
   }
 
   /* ================= THE ATLAS (body + bench) ================= */

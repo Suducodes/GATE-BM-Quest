@@ -20,7 +20,7 @@ All questions are written for this site. None is copied from a past GATE paper.
 
 ## How it works
 
-- **The ascent (home).** The whole syllabus is one marked trail on a relief-shaded survey sheet. It runs from General Aptitude through §1 to §10 and up to the summit, the full mock: 55 stops in all, 43 missions and 11 camps (section tests).
+- **The ascent (home).** The whole syllabus is one marked trail on a relief-shaded survey sheet. It runs from General Aptitude through §1 to §10 and up to the summit, the full mock: 55 stops in all, 43 missions and 11 camps (section tests). It has two views. The **relief model** is a 3D massif in raw WebGL2 with no libraries: it opens on the whole model, then flies to your current mission. Drag to turn it, right-drag to pan, wheel or pinch to zoom, and click a marker to open its mission card. The **survey sheet** is the 2D map; it is the default on phones and the fallback without WebGL2.
   - **Clearing a stop:**
     - a mission clears when every frame is read and 80% of its practice set is right;
     - a camp clears at 50% on the section test.
@@ -52,6 +52,7 @@ js/viz-a.js           maths / circuits / signals / electronics / measurement fig
 js/viz-b.js           physiology / bio-instrumentation / imaging / biomechanics / biomaterials figures
 js/viz-inamp.js       instrumentation-amplifier figures
 js/route.js           the ascent: route model, clear rules, survey sheet, stage profile
+js/panorama.js        the ascent as a 3D relief model (WebGL2): terrain, trail, camera, markers
 js/atlas.js           body atlas and bench map (#/atlas)
 js/app.js             router, practice engine, review, mock, progress
 tools/qlib.py         authoring helpers (MCQ/MSQ/NAT with calc + tolerance)
